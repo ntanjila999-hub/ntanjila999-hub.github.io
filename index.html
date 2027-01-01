@@ -121,7 +121,9 @@ nav [data-t=arch]{grid-column:span 2}nav [data-t=idc]::before{content:"🆔"}
 <section id="more" hidden><div id="sum"></div>
 <h2>জমার তালিকা</h2><div id="pays"></div>
 <h2>ব্যাকআপ</h2><small>নিচের লেখা কপি করে নিরাপদ জায়গায় রাখুন। ফেরত আনতে সেই লেখা এখানে বসিয়ে বোতাম চাপুন।</small>
-<textarea id="bk" rows="4"></textarea><button id="show">ব্যাকআপ দেখান</button> <button id="load">ফেরত আনুন</button></section>
+<textarea id="bk" rows="4"></textarea><button id="show">ব্যাকআপ দেখান</button> <button id="load">ফেরত আনুন</button>
+<p><button class="main" id="bsave" type="button">💾 ব্যাকআপ ফাইল ডাউনলোড</button></p>
+<label>ব্যাকআপ ফাইল থেকে ফেরত আনুন<input id="bfile" type="file" accept=".json,application/json"></label></section>
 <footer class="ft"><img class="logo" alt=""><b>আশরাফিয়া জমিরীয়া মাদ্রাসা</b><small>এস আলম ভবন, বন্দরটিলা, চট্টগ্রাম</small><hr><em>✦ প্রধান শিক্ষক ✦</em><strong>মাওলানা মোঃ রফিকুল ইসলাম</strong></footer>
 </main>
 <script>
@@ -140,6 +142,9 @@ const CLASSES=["প্লে","নার্সারি","প্রথম","দ�
 $("fc").add(new Option("সব শ্রেণি",""));$("cls").add(new Option("শ্রেণি বাছাই করুন",""));
 CLASSES.forEach(c=>{$("fc").add(new Option(c,c));$("cls").add(new Option(c,c))});
 try{d=JSON.parse(localStorage.getItem(KEY))||d}catch(e){}
+function keepClass(){let n=0;(d.r||[]).forEach(x=>{if(x.cls===undefined){const s=d.s.find(s=>s.id===x.sid);if(s){x.cls=s.cls||"";x.roll=s.roll||"";n++}}});return n}
+const asThen=(s,x)=>x&&x.cls!==undefined?{...s,cls:x.cls,roll:x.roll}:s;
+if(keepClass())try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}
 const say=t=>{$("msg").className="";$("msg").textContent=t};
 ["name","no","mobile"].forEach(k=>$(k).addEventListener("input",()=>$(k).classList.remove("bad")));
 function store(t){try{localStorage.setItem(KEY,JSON.stringify(d));say(t)}catch(e){say("সেভ হয়নি। ব্যাকআপ কপি করে রাখুন।")}render()}
@@ -172,7 +177,7 @@ const w=$("who"),old=w.value;w.textContent="";let g=null,h=null;sorted.forEach(s
 const T=$("serial");T.textContent="";["",...CLASSES].forEach(c=>{const list=sorted.filter(s=>s.cls===c);if(!list.length)return;el("h2",c?c+" শ্রেণি":"শ্রেণি দেওয়া হয়নি",T);const tb=el("table","",T),hr=el("tr","",tb);["রোল","নাম","ক্লাস"].forEach(h=>el("th",h,hr));list.forEach(s=>{const tr=el("tr","",tb);[s.roll,s.name,s.cls].forEach(v=>el("td",v,tr))})});
 if(!T.children.length)el("p","এখনো কোনো শিক্ষার্থী ভর্তি হয়নি।",T);
 const R=$("rwho"),prev=R.value;R.textContent="";sorted.forEach(s=>el("option",label(s),R).value=s.id);if(sorted.some(s=>s.id===prev))R.value=prev;result();
-const A=$("alist");A.textContent="";const saved=(d.r||[]).map(x=>({x,st:d.s.find(s=>s.id===x.sid)})).filter(o=>o.st).sort((a,b)=>rank(a.st)-rank(b.st)||b.x.y-a.x.y);
+const A=$("alist");A.textContent="";const saved=(d.r||[]).map(x=>({x,st:d.s.find(s=>s.id===x.sid)})).filter(o=>o.st).map(o=>({x:o.x,st:asThen(o.st,o.x)})).sort((a,b)=>rank(a.st)-rank(b.st)||b.x.y-a.x.y);
 [...CLASSES,""].forEach(c=>{const list=saved.filter(o=>(CLASSES.includes(o.st.cls)?o.st.cls:"")===c);if(!c&&!list.length)return;
 const box=el("details","",A);box.className="cls";el("summary",(c?c+" শ্রেণি":"শ্রেণি দেওয়া হয়নি")+" ("+list.length.toLocaleString("bn-BD")+"টি)",box);
 if(!list.length)el("p","এই শ্রেণির কোনো রেজাল্ট জমা নেই।",box);
@@ -192,7 +197,7 @@ const rows=()=>[...$("marks").children].map(r=>[...r.children]);
 const found=()=>(d.r||[]).find(x=>x.sid===$("rwho").value&&x.exam===$("rexam").value&&x.y===$("ryear").value);
 const grade=n=>n>=80?"A+":n>=70?"A":n>=60?"A-":n>=50?"B":n>=40?"C":n>=33?"D":"F";
 $("rcls").add(new Option("বাছাই করুন",""));CLASSES.forEach(c=>$("rcls").add(new Option(c,c)));
-function result(){const x=found(),st=d.s.find(s=>s.id===$("rwho").value);
+function result(){const x=found(),now=d.s.find(s=>s.id===$("rwho").value),st=now&&asThen(now,x);
 $("rname").value=st?st.name:"";$("rcls").value=st&&CLASSES.includes(st.cls)?st.cls:"";$("rroll").value=st&&st.roll||"";
 const want=Math.max(SUBS.length,x?x.marks.length:0);while($("marks").children.length<want)addRow("");while($("marks").children.length>want)$("marks").lastChild.remove();
 rows().forEach(([a,m],i)=>{const v=x&&x.marks[i];a.value=v?v[0]:(SUBS[i]||"");m.value=v&&v[1]!==null?v[1]:""});draw()}
@@ -236,7 +241,7 @@ try{const pg=mk();H.append(pg);await document.fonts.ready;const cv=await html2ca
 let w=W,h=W*cv.height/cv.width;if(h>T){w=W*T/h;h=T}doc.addImage(cv.toDataURL("image/jpeg",.92),"JPEG",(W-w)/2,0,w,h);
 await DL.save({filename:name,data:doc.output("blob")});note("✓ PDF সেভ হয়েছে")}catch(e){note(e&&e.code==="declined"?"ডাউনলোড বাতিল হয়েছে":"PDF করা যায়নি, আবার চাপুন")}H.remove()}
 const gg=g=>g>=5?"A+":g>=4?"A":g>=3.5?"A-":g>=3?"B":g>=2?"C":"D";
-function clsData(c,e,y){const subs=[],rs=(d.r||[]).filter(x=>x.exam===e&&x.y===y).map(x=>({x,st:d.s.find(s=>s.id===x.sid)})).filter(o=>o.st&&o.st.cls===c).map(({x,st})=>{const list=x.marks.filter(v=>v[1]!==null);list.forEach(v=>{if(!subs.includes(v[0]))subs.push(v[0])});const sum=list.reduce((a,v)=>a+v[1],0),fail=list.some(v=>v[1]<33),gpa=fail?0:list.reduce((a,v)=>a+point(v[1]),0)/list.length;return{st,list,sum,fail,gpa}});
+function clsData(c,e,y){const subs=[],rs=(d.r||[]).filter(x=>x.exam===e&&x.y===y).map(x=>({x,st:d.s.find(s=>s.id===x.sid)})).filter(o=>o.st&&asThen(o.st,o.x).cls===c).map(({x,st})=>{st=asThen(st,x);const list=x.marks.filter(v=>v[1]!==null);list.forEach(v=>{if(!subs.includes(v[0]))subs.push(v[0])});const sum=list.reduce((a,v)=>a+v[1],0),fail=list.some(v=>v[1]<33),gpa=fail?0:list.reduce((a,v)=>a+point(v[1]),0)/list.length;return{st,list,sum,fail,gpa}});
 rs.sort((a,b)=>a.fail-b.fail||b.gpa-a.gpa||b.sum-a.sum);rs.forEach((r,i)=>{const p=rs[i-1];r.pos=r.fail?"—":(p&&!p.fail&&p.gpa===r.gpa&&p.sum===r.sum)?p.pos:i+1});return{rs,subs}}
 function buildClass(c,e,y,D){const P=document.createElement("div");P.className="pg cpg";const w=el("img","",P);w.className="wm";w.src=LOGO;w.alt="";
 const h=el("div","",P);h.className="ph";const lg=el("img","",h);lg.src=LOGO;lg.alt="লোগো";const t=el("div","",h);el("h2","আশরাফিয়া জমিরীয়া মাদ্রাসা",t);el("div","এস আলম ভবন, বন্দরটিলা, চট্টগ্রাম | স্থাপিত: ২০২২ ইং",t);
@@ -279,7 +284,7 @@ $("rsave").onclick=()=>{if(!$("rwho").value)return say("আগে শিক্�
 const marks=rows().map(([a,m])=>[a.value.trim(),m.value.trim()===""?null:Number(en(m.value.trim()))]);
 if(marks.every(v=>v[1]===null))return say("অন্তত একটি বিষয়ের নম্বর লিখুন।");
 if(marks.some(v=>v[1]!==null&&(!v[0]||!(v[1]>=0&&v[1]<=100))))return say("বিষয়ের নাম ও ০ থেকে ১০০ এর মধ্যে নম্বর দিন।");
-const st=d.s.find(s=>s.id===$("rwho").value);st.cls=$("rcls").value;st.roll=$("rroll").value.trim();const old=found();d.r=(d.r||[]).filter(x=>x!==old);d.r.push({sid:$("rwho").value,exam:$("rexam").value,y:$("ryear").value,marks});store("রেজাল্ট “ফলাফল ভাণ্ডার”-এ জমা হয়েছে")};
+const st=d.s.find(s=>s.id===$("rwho").value);const cls=$("rcls").value,roll=$("rroll").value.trim();if(!st.cls)st.cls=cls;if(!st.roll)st.roll=roll;const old=found();d.r=(d.r||[]).filter(x=>x!==old);d.r.push({sid:$("rwho").value,exam:$("rexam").value,y:$("ryear").value,marks,cls,roll});store("রেজাল্ট “ফলাফল ভাণ্ডার”-এ জমা হয়েছে")};
 function tab(t){if(editing){editing=null;FIELDS.forEach(k=>$(k).value="");photo="";$("pv").hidden=true;$("photo").value="";$("fee").hidden=false;$("save").textContent="ভর্তি করুন"}FIELDS.forEach(k=>$(k).classList.remove("bad"));document.querySelectorAll("section").forEach(s=>s.hidden=s.id!==t);document.querySelectorAll("nav button").forEach(b=>b.className=b.dataset.t===t?"on":"");armed=null;say("");$("idnew").textContent="";render();idRender()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
 $("q").oninput=render;$("who").onchange=folders;$("year").oninput=folders;$("fc").onchange=render;
@@ -298,9 +303,17 @@ $("take").onclick=()=>{const s=d.s.find(x=>x.id===$("who").value),a=Number($("am
 if(!s)return say("আগে শিক্ষার্থী ভর্তি করুন।");const f=Number($("total").value)||0;if(!(a>=0&&f>=0&&(a>0||f>0)))return say("টাকার পরিমাণ লিখুন।");
 if(!pick)return say("মাস বা পরীক্ষা বেছে নিন।");pay(s,pick.type,pick.note,a,f);$("amt").value=$("total").value="";pick=null;store("টাকা জমা রাখা হয়েছে")};
 $("show").onclick=()=>{$("bk").value=JSON.stringify(d);$("bk").select()};
-$("load").onclick=()=>{try{const n=JSON.parse($("bk").value);if(!Array.isArray(n.s)||!Array.isArray(n.p))throw 0;d=n;store("ব্যাকআপ ফেরত এসেছে")}catch(e){say("লেখাটি ঠিক নেই। পুরো ব্যাকআপ লেখা বসান।")}};
+function restore(text){let n;try{n=JSON.parse(text);if(!Array.isArray(n.s)||!Array.isArray(n.p))throw 0}catch(e){return say("লেখাটি ঠিক নেই। পুরো ব্যাকআপ লেখা বসান।")}
+if(!confirm("এখনকার সব তথ্য মুছে ব্যাকআপের তথ্য বসবে। ব্যাকআপে "+n.s.length.toLocaleString("bn-BD")+" জন শিক্ষার্থী আছে। ফেরত আনবেন?"))return;
+d=n;d.r=d.r||[];keepClass();store("ব্যাকআপ ফেরত এসেছে")}
+$("load").onclick=()=>restore($("bk").value);
+$("bfile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{restore(await f.text())}catch(x){say("ফাইল পড়া যায়নি।")}e.target.value=""};
+const BKEY="madrasah-backup-at";
+$("bsave").onclick=async()=>{const t=new Date(),day=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
+try{if(!DL)throw 0;await DL.save({filename:"madrasah-backup-"+day+".json",data:new Blob([JSON.stringify(d)],{type:"application/json"})});localStorage.setItem(BKEY,Date.now());say("ব্যাকআপ ফাইল ডাউনলোড হয়েছে")}catch(e){say("ডাউনলোড হয়নি। লেখা কপি করে রাখুন।")}};
 (async()=>{const V=window.claude&&await claude.use("dictation");if(!V)return;let target,active=null;const idle=()=>{if(active){active.textContent="🎤 মুখে বলুন";active=null}};
 V.onFinal(({text})=>{target.value=(target.value+" "+text).trim();target.dispatchEvent(new Event("input"))});V.onState(({state})=>{if(state==="idle")idle()});
 ["q","name","father","address"].forEach(id=>{const b=document.createElement("button");b.textContent="🎤 মুখে বলুন";b.style.marginBottom="8px";$(id).after(b);b.onclick=()=>{if(active){if(active===b)V.stop();return}target=$(id);active=b;b.textContent="⏹ থামান";V.start().catch(()=>{idle();say("মাইক চালু হয়নি। কিবোর্ডের 🎤 বোতাম ব্যবহার করুন।")})}})})();
 tab("list");
+try{if(d.s.length&&Date.now()-Number(localStorage.getItem("madrasah-backup-at")||0)>6048e5)say("⚠️ ব্যাকআপ রাখুন: হিসাব → ব্যাকআপ ফাইল ডাউনলোড")}catch(e){}
 </script></body></html>
