@@ -2580,7 +2580,7 @@ if(al>.5){const x=(i/4)%w,y=Math.floor(i/4/w);x0=Math.min(x0,x);x1=Math.max(x1,x
 if(n<50||n>w*h*.3)throw 0;g.putImageData(a,0,0);
 const o=cv(x1-x0+1,y1-y0+1);o.getContext("2d").drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o.toDataURL("image/png")}
 function qrImg(size){qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"];const q=qrcode(0,"L");
-q.addData("আশরাফিয়া জমিরীয়া মাদ্রাসা\nএস আলম ভবন, বন্দরটিলা, চট্টগ্রাম\nপ্রধান শিক্ষক: মাওলানা রফিকুল ইসলাম\nমোবাইল: 01826472085"+(d.director?"\nপরিচালক: "+d.director:""));q.make();
+const n=d.inst||{name:"আশরাফিয়া জমিরীয়া মাদ্রাসা",addr:"এস আলম ভবন, বন্দরটিলা, চট্টগ্রাম",head:"মাওলানা রফিকুল ইসলাম",phone:"01826472085"};q.addData(n.name+"\n"+n.addr+"\nপ্রধান শিক্ষক: "+n.head+"\nমোবাইল: "+n.phone+(d.director?"\nপরিচালক: "+d.director:""));q.make();
 const i=document.createElement("img");i.src=q.createDataURL(4,8);i.alt="QR";i.style.cssText="width:"+size+"px;height:"+size+"px;display:block;flex:none";return i}
 function build(st,x,list){const sum=list.reduce((a,v)=>a+v[1],0),fail=list.some(v=>v[1]<33),gpa=fail?0:list.reduce((a,v)=>a+point(v[1]),0)/list.length;
 const P=document.createElement("div");P.className="pg";const w=el("img","",P);w.className="wm";w.src=LOGO;w.alt="";
@@ -2733,12 +2733,16 @@ close();gate("📝 রিকভারি কোড: "+rec,["কোডটি খ�
 function openGate(){gate("🔒 অ্যাপ খোলার PIN",["PIN"],async([p],close)=>{const h=await hash(p);if(h===lock.edit)canEdit=true;else if(h!==lock.open)return"ভুল PIN";close()},(C,close)=>{
 el("button","PIN ভুলে গেছি",C).onclick=()=>gate("রিকভারি কোড",["৮ সংখ্যার কোড"],async([c],shut)=>{if(await hash(c)!==lock.rec)return"কোড ভুল";shut();close();setup(()=>{})},(B,shut)=>{el("button","ফিরে যান",B).onclick=shut})})}
 function askEdit(then){gate("🔑 জমাদান ও পরিবর্তনের PIN",["PIN"],async([p],close)=>{if(await hash(p)!==lock.edit)return"ভুল PIN";canEdit=true;close();then()},(C,close)=>{el("button","বাতিল",C).onclick=close})}
-const GUARD='nav [data-t=pay],nav [data-t=add],#save,#take,#rsave,.del,.edit,#load,#show,#bsave,#bfile,#dirsave,#pinchange,#signfile,#signdel';
+const GUARD='nav [data-t=pay],nav [data-t=add],#save,#take,#rsave,.del,.edit,#load,#show,#bsave,#bfile,#dirsave,#pinchange,#signfile,#signdel,#instsave,#instlogo,#logout';
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest(GUARD);if(!t||canEdit)return;e.preventDefault();e.stopImmediatePropagation();askEdit(()=>t.click())},true);
-function lockNow(){canEdit=false;document.querySelectorAll(".gate").forEach(g=>g.remove());$("bk").value="";tab("list");openGate()}
+function lockNow(){canEdit=false;document.querySelectorAll(".gate:not(.login)").forEach(g=>g.remove());$("bk").value="";tab("list");openGate()}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(lock&&hiddenAt&&Date.now()-hiddenAt>180000)lockNow()});
 $("locknow").onclick=lockNow;
 $("pinchange").onclick=()=>setup(()=>say("PIN বদলানো হয়েছে"));
 if(lock)openGate();else setup(()=>{canEdit=false});
 try{if(d.s.length&&Date.now()-Number(localStorage.getItem("madrasah-backup-at")||0)>6048e5)say("⚠️ ব্যাকআপ রাখুন: হিসাব → ব্যাকআপ ফাইল ডাউনলোড")}catch(e){}
-</script></body></html>
+</script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="cloud.js"></script>
+</body></html>
