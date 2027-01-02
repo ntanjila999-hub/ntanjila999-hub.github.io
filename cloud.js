@@ -8,7 +8,8 @@ const save=()=>{try{put(KEY,JSON.stringify(d))}catch(e){say("ফোনে জা
 
 /* institution details */
 function brand(){const n=d.inst;if(!n)return;
- const map=[["প্রধান শিক্ষক: ",null],[DEF.name,n.name],["Ashrafia Jamiria Madrasah",n.en||(n.name===DEF.name?"Ashrafia Jamiria Madrasah":"")],[DEF.addr+" | স্থাপিত: ২০২২ ইং",n.addr],[DEF.addr,n.addr],["মাওলানা মোঃ রফিকুল ইসলাম",n.head],["📞 ০১৮২৬৪৭২০৮৫","📞 "+n.phone]].filter(x=>x[1]!==null);
+ const yr=String(n.year||(n.name===DEF.name?"2022":"")).replace(/[0-9]/g,c=>"০১২৩৪৫৬৭৮৯"[c]),since=yr?"স্থাপিত: "+yr+" ইং":"";
+ const map=[["প্রধান শিক্ষক: ",null],[DEF.name,n.name],["Ashrafia Jamiria Madrasah",n.en||(n.name===DEF.name?"Ashrafia Jamiria Madrasah":"")],[DEF.addr+" | স্থাপিত: ২০২২ ইং",n.addr+(since?" | "+since:"")],["স্থাপিত: ২০২২ ইং",since],[DEF.addr,n.addr],["মাওলানা মোঃ রফিকুল ইসলাম",n.head],["📞 ০১৮২৬৪৭২০৮৫","📞 "+n.phone]].filter(x=>x[1]!==null);
  const fix=root=>{if(root.nodeType===3){let t=root.nodeValue;map.forEach(([a,b])=>t=t.split(a).join(b));if(t!==root.nodeValue)root.nodeValue=t;return}
   if(root.nodeType!==1||root.tagName==="SCRIPT"||root.tagName==="STYLE")return;
   if(n.logo){if(root.tagName==="IMG"&&root.getAttribute("src")===LOGO)root.src=n.logo;if(root.style&&root.style.backgroundImage.includes(LOGO.slice(0,80)))root.style.backgroundImage="url("+n.logo+")"}
@@ -21,7 +22,7 @@ const H=el("div","",sec);
 el("h2","🏫 প্রতিষ্ঠানের তথ্য",H);
 const cur=d.inst||DEF;
 const field=(k,t)=>{const l=el("label",t,H),i=el("input","",l);i.value=cur[k]||"";return i};
-const F={name:field("name","নাম (বাংলা)"),en:field("en","Name (English, আইডি কার্ডের জন্য)"),addr:field("addr","ঠিকানা"),head:field("head","প্রধান শিক্ষকের নাম"),phone:field("phone","মোবাইল")};
+const F={name:field("name","নাম (বাংলা)"),en:field("en","Name (English, আইডি কার্ডের জন্য)"),addr:field("addr","ঠিকানা"),head:field("head","প্রধান শিক্ষকের নাম"),phone:field("phone","মোবাইল"),year:field("year","স্থাপিত সাল (যেমন ২০২২)")};F.year.inputMode="numeric";if(!F.year.value&&cur.name===DEF.name)F.year.value="২০২২";
 const L=el("input","",el("label","লোগো",H));L.type="file";L.accept="image/*";L.id="instlogo";
 const B=el("button","প্রতিষ্ঠানের তথ্য সেভ করুন",H);B.type="button";B.id="instsave";B.className="main";
 let newLogo=d.inst&&d.inst.logo||"";
