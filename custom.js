@@ -1,4 +1,4 @@
-// Menu order, themes, logo-based app look, and white photo background.
+// Menu order, themes and white photo background. The app icon is fixed.
 (() => {
 /* 1. menu: most used first */
 const nav=document.querySelector("nav");
@@ -13,27 +13,11 @@ const css=[...document.querySelectorAll("style")];
 css.forEach(st=>{st.textContent=st.textContent.replace(/([^{}]+)\{([^{}]*)\}/g,(m,sel,body)=>{const p=/\.(idc|idb|ids|pg|cpg|ph|bh|br|sign)\b/.test(sel)?"d":"t";return sel+"{"+body.replace(/#0b4d36/gi,"var(--"+p+"1,#0b4d36)").replace(/#1a7a55/gi,"var(--"+p+"2,#1a7a55)").replace(/#d8b45a/gi,"var(--"+p+"3,#d8b45a)")+"}"})});
 const sheet=el("style","",document.head);
 const mix=(h,w,k)=>"#"+[1,3,5].map(i=>Math.round(parseInt(h.substr(i,2),16)*(1-k)+w*k).toString(16).padStart(2,"0")).join("");
-let fromLogo=null;
-function applyTheme(){const th=d.theme||{},app=th.app||fromLogo,doc=th.doc;let c="";
+function applyTheme(){const th=d.theme||{},app=th.app,doc=th.doc;let c="";
  if(app){const[a,b,g]=app;c+=`:root{--t1:${a};--t2:${b};--t3:${g}}:root:not([data-theme=dark]){--brand:${a};--gold:${g}}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--brand:${mix(a,255,.55)}}}:root[data-theme=dark]{--brand:${mix(a,255,.55)}}`}
  if(doc){const[a,b,g]=doc;c+=`.idc,.pg,.cpg,.ids{--d1:${a};--d2:${b};--d3:${g}}.idc b,.idc .idnm,.pg h1,.pg h2,.ph b{color:${a}}`}
  if(th.flat)c+=`.idc>.g1,.idc>.g2,.idc>.g3,.idc>.g4{border-radius:0}.idb>.bh{border-radius:0}`;
  sheet.textContent=c}
-
-/* colours and app icon taken from the institution's own logo */
-const logo=d.inst&&d.inst.logo;
-const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
-async function useLogo(){if(!logo)return;const im=await load(logo);
- const c=document.createElement("canvas");c.width=c.height=48;const g=c.getContext("2d");g.drawImage(im,0,0,48,48);const p=g.getImageData(0,0,48,48).data,bins={};
- for(let i=0;i<p.length;i+=4){const[r,gr,b,a]=p.slice(i,i+4),mx=Math.max(r,gr,b),mn=Math.min(r,gr,b);if(a<200||mx-mn<40||mx<40)continue;const k=(r>>5)+","+(gr>>5)+","+(b>>5);const x=bins[k]=bins[k]||[0,0,0,0];x[0]++;x[1]+=r;x[2]+=gr;x[3]+=b}
- const best=Object.values(bins).sort((a,b)=>b[0]-a[0])[0];
- if(best){let h="#"+[1,2,3].map(i=>Math.round(best[i]/best[0]).toString(16).padStart(2,"0")).join("");const lum=x=>.3*parseInt(x.substr(1,2),16)+.59*parseInt(x.substr(3,2),16)+.11*parseInt(x.substr(5,2),16);while(lum(h)>75)h=mix(h,0,.1);fromLogo=[h,mix(h,255,.18),"#d8b45a"];applyTheme()}
- const icon=n=>{const k=document.createElement("canvas");k.width=k.height=n;const x=k.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,n,n);const s=n*.8/Math.max(im.width,im.height);x.drawImage(im,(n-im.width*s)/2,(n-im.height*s)/2,im.width*s,im.height*s);return k.toDataURL("image/png")};
- const small=icon(192),big=icon(512),color=(fromLogo||DEF)[0],base=new URL("./",location.href).href;
- const man={id:base,name:d.inst.name,short_name:d.inst.name.slice(0,14),start_url:base,scope:base,display:"standalone",background_color:"#f7f8f3",theme_color:color,icons:[{src:small,sizes:"192x192",type:"image/png"},{src:big,sizes:"512x512",type:"image/png"}]};
- const link=document.querySelector('link[rel=manifest]');if(link)link.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:"application/manifest+json"}));
- document.querySelectorAll('link[rel=icon]').forEach(l=>l.href=small);const at=el("link","",document.head);at.rel="apple-touch-icon";at.href=small;
- const m=document.querySelector('meta[name=theme-color]');if(m)m.content=color}
 
 /* design page */
 const keep=(k,v)=>{d.theme=Object.assign({},d.theme,{[k]:v});if(!v)delete d.theme[k];try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}applyTheme();draw();idRender();say("ডিজাইন সেভ হয়েছে")};
@@ -42,10 +26,11 @@ function group(title,key){el("h2",title,sec);const box=el("div","",sec);box.styl
  const l=el("label","নিজের পছন্দের রং",sec),inp=el("input","",l);inp.type="color";inp.value=((d.theme&&d.theme[key])||DEF)[0];inp.style.height="44px";inp.onchange=()=>keep(key,[inp.value,mix(inp.value,255,.18),DEF[2]])}
 function draw(){sec.textContent="";group("📱 অ্যাপের রং","app");group("🆔 আইডি কার্ড ও ডকুমেন্টের রং","doc");
  el("h2","কার্ডের নকশা",sec);[["ঢেউ (আসল)",null],["সোজা",1]].forEach(([n,v])=>{const b=el("button",n,sec);b.type="button";if(!!(d.theme&&d.theme.flat)===!!v)b.className="on";b.onclick=()=>keep("flat",v)})}
-draw();applyTheme();useLogo().catch(()=>{});
+draw();applyTheme();
 let last=JSON.stringify(d.theme);setInterval(()=>{const now=JSON.stringify(d.theme);if(now!==last){last=now;applyTheme();draw()}},1500);
 
 /* 3. white background for student photos (runs on the phone; the photo is not sent anywhere) */
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
 const MP="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/";
 let seg=null,done=null;
 function engine(){return seg||(seg=new Promise((ok,no)=>{const s=document.createElement("script");s.src=MP+"selfie_segmentation.js";s.crossOrigin="anonymous";s.onload=async()=>{try{const m=new SelfieSegmentation({locateFile:f=>MP+f});m.setOptions({modelSelection:0});m.onResults(r=>done&&done(r));await m.initialize();ok(m)}catch(e){no(e)}};s.onerror=no;document.head.append(s)}).catch(e=>{seg=null;throw e}))}
