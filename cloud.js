@@ -34,7 +34,7 @@ const status=el("p","সংযোগ নেই",A);
 const out=el("button","লগইন",A);out.type="button";out.id="logout";
 
 let push=async()=>{};
-if(typeof firebase==="undefined"){status.textContent="অনলাইন অংশ লোড হয়নি। ইন্টারনেট চালু করে অ্যাপ আবার খুলুন।";out.hidden=true;brand();return}
+if(typeof firebase==="undefined"){status.textContent="অনলাইন অংশ লোড হয়নি। ইন্টারনেট চালু করে অ্যাপ আবার খুলুন।";out.hidden=true;brand();if(!get(IN))block();return}
 firebase.initializeApp({apiKey:"AIzaSyD9zMwZeVUeWo-uHWA6JldQjtkC5uWhVfw",authDomain:"madrasah-app-19633.firebaseapp.com",projectId:"madrasah-app-19633",storageBucket:"madrasah-app-19633.firebasestorage.app",messagingSenderId:"301334999488",appId:"1:301334999488:web:279783c6a2831d5fa9d825"});
 const auth=firebase.auth(),db=firebase.firestore();
 db.enablePersistence().catch(()=>{});
@@ -46,6 +46,9 @@ const rid=x=>encodeURIComponent(x.sid+"|"+x.exam+"|"+x.y);
 const idOf={s:x=>String(x.id),p:x=>String(x.id),r:rid};
 const flat=()=>{const m=new Map();["s","p","r"].forEach(c=>(d[c]||[]).forEach(x=>m.set(c+"/"+idOf[c](x),JSON.stringify(x))));META.forEach(k=>{if(d[k]!==undefined)m.set("meta/"+k,JSON.stringify(d[k]))});return m};
 
+function contact(C){el("p","অ্যাকাউন্টের জন্য যোগাযোগ করুন:",C);const a=el("a","📞 01782287435",C);a.href="tel:01782287435";a.style.cssText="display:block;text-align:center;font-weight:700;font-size:1.2rem"}
+const IN="madrasah-in";
+function block(){const G=document.createElement("div");G.className="gate login";G.style.zIndex=60;const C=el("div","",G);C.className="card";el("h2","☁️ লগইন প্রয়োজন",C);el("p","প্রথমবার ইন্টারনেট চালু করে অ্যাপ আবার খুলুন।",C);contact(C);document.body.append(G);document.querySelector("main").inert=true}
 function login(){if(document.querySelector(".gate.login"))return;
  const G=document.createElement("div");G.className="gate login";G.style.zIndex=60;const C=el("div","",G);C.className="card";el("h2","☁️ অ্যাকাউন্টে লগইন",C);
  const E=el("input","",C);E.type="email";E.placeholder="ইমেইল";const P=el("input","",C);P.type="password";P.placeholder="পাসওয়ার্ড";
@@ -53,10 +56,9 @@ function login(){if(document.querySelector(".gate.login"))return;
  const why=e=>({"auth/email-already-in-use":"এই ইমেইলে আগেই অ্যাকাউন্ট আছে, লগইন করুন।","auth/weak-password":"পাসওয়ার্ড অন্তত ৬ অক্ষরের দিন।","auth/invalid-email":"ইমেইল ঠিক নেই।","auth/network-request-failed":"ইন্টারনেট সংযোগ নেই।"}[e.code]||"ইমেইল বা পাসওয়ার্ড ঠিক নেই।");
  const btn=(t,f,main)=>{const b=el("button",t,C);if(main)b.className="main";b.onclick=async()=>{msg.textContent="";try{await f()}catch(e){msg.textContent=why(e)}}};
  btn("লগইন",()=>auth.signInWithEmailAndPassword(E.value.trim(),P.value),true);
- btn("নতুন অ্যাকাউন্ট খুলুন",async()=>{put(NEW,"1");try{await auth.createUserWithEmailAndPassword(E.value.trim(),P.value)}catch(e){localStorage.removeItem(NEW);throw e}});
  btn("পাসওয়ার্ড ভুলে গেছি",async()=>{await auth.sendPasswordResetEmail(E.value.trim());msg.textContent="ইমেইলে লিংক পাঠানো হয়েছে।"});
- btn("এখন লগইন ছাড়া চালান",()=>G.remove());
- document.body.append(G)}
+ contact(C);
+ document.body.append(G);document.querySelector("main").inert=true}
 
 const EMPTY=()=>({s:[],p:[],r:[]});
 function claim(uid){const owner=get(OWNER),isNew=get(NEW);
@@ -72,8 +74,9 @@ function claim(uid){const owner=get(OWNER),isNew=get(NEW);
 
 auth.onAuthStateChanged(user=>{
  out.textContent=user?"লগআউট":"লগইন";out.dataset.in=user?"1":"";if(user)out.dataset.uid=user.uid;
- if(!user){status.textContent="লগইন নেই। তথ্য শুধু এই ফোনে আছে।";login();return}
- document.querySelectorAll(".gate.login").forEach(g=>g.remove());
+ if(!user){localStorage.removeItem(IN);status.textContent="লগইন নেই।";login();return}
+ put(IN,"1");
+ document.querySelectorAll(".gate.login").forEach(g=>g.remove());if(!document.querySelector(".gate"))document.querySelector("main").inert=false;
  if(!claim(user.uid))return;
  localStorage.removeItem(NEW);
  const root=db.collection("users").doc(user.uid),FLAG="madrasah-synced-"+user.uid;
@@ -102,7 +105,9 @@ auth.onAuthStateChanged(user=>{
   if(changed){d.p.sort((a,b)=>(a.rcpt||0)-(b.rcpt||0));d.rcpt=d.p.reduce((n,p)=>Math.max(n,p.rcpt||0),d.rcpt||0);save();render();showSign();$("director").value=d.director||""}
   if(!snap.metadata.fromCache)first.add(c);
   // first time on this phone: upload what the account does not have yet
-  if(!ready&&first.size===COL.length){ready=true;put(FLAG,"1");push()}
+  if(!ready&&first.size===COL.length){ready=true;put(FLAG,"1");
+   // a brand-new account starts with blank institution details
+   if(!d.inst&&!d.s.length&&!d.p.length){d.inst={name:"আপনার প্রতিষ্ঠানের নাম",addr:"",head:"",phone:""};save();push().then(()=>location.reload())}else push()}
   show()},bad));
  setInterval(push,1500);
  addEventListener("online",show);addEventListener("offline",show);
