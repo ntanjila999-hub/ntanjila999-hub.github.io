@@ -1,7 +1,7 @@
 // Offline cache. Change VERSION after uploading new files.
-const VERSION = 'madrasah-app-v2';
+const VERSION = 'madrasah-app-v3';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&family=Noto+Serif+Bengali:wght@700&family=Noto+Sans+Bengali:wght@400;700&display=swap';
-const LOCAL = ['./', 'index.html', 'bridge.js', 'manifest.json', 'cloud.js', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
+const LOCAL = ['./', 'index.html', 'bridge.js', 'manifest.json', 'cloud.js', 'custom.js', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 const REMOTE = [
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET') return;
   const own = url.origin === location.origin;
-  if (!own && !/(^|\.)(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|www\.gstatic\.com)$/.test(url.hostname)) return;
+  if (!own && !/(^|\.)(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|www\.gstatic\.com|cdn\.jsdelivr\.net)$/.test(url.hostname)) return;
   e.respondWith((async () => {
     const c = await caches.open(VERSION), hit = await c.match(req, { ignoreVary: true });
     if (!own && hit) return hit;

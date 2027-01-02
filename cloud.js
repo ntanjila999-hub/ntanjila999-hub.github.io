@@ -8,7 +8,7 @@ const save=()=>{try{put(KEY,JSON.stringify(d))}catch(e){say("ফোনে জা
 
 /* institution details */
 function brand(){const n=d.inst;if(!n)return;
- const map=[["প্রধান শিক্ষক: ",null],[DEF.name,n.name],[DEF.addr+" | স্থাপিত: ২০২২ ইং",n.addr],[DEF.addr,n.addr],["মাওলানা মোঃ রফিকুল ইসলাম",n.head],["📞 ০১৮২৬৪৭২০৮৫","📞 "+n.phone]].filter(x=>x[1]!==null);
+ const map=[["প্রধান শিক্ষক: ",null],[DEF.name,n.name],["Ashrafia Jamiria Madrasah",n.en||(n.name===DEF.name?"Ashrafia Jamiria Madrasah":"")],[DEF.addr+" | স্থাপিত: ২০২২ ইং",n.addr],[DEF.addr,n.addr],["মাওলানা মোঃ রফিকুল ইসলাম",n.head],["📞 ০১৮২৬৪৭২০৮৫","📞 "+n.phone]].filter(x=>x[1]!==null);
  const fix=root=>{if(root.nodeType===3){let t=root.nodeValue;map.forEach(([a,b])=>t=t.split(a).join(b));if(t!==root.nodeValue)root.nodeValue=t;return}
   if(root.nodeType!==1||root.tagName==="SCRIPT"||root.tagName==="STYLE")return;
   if(n.logo){if(root.tagName==="IMG"&&root.getAttribute("src")===LOGO)root.src=n.logo;if(root.style&&root.style.backgroundImage.includes(LOGO.slice(0,80)))root.style.backgroundImage="url("+n.logo+")"}
@@ -21,7 +21,7 @@ const H=el("div","",sec);
 el("h2","🏫 প্রতিষ্ঠানের তথ্য",H);
 const cur=d.inst||DEF;
 const field=(k,t)=>{const l=el("label",t,H),i=el("input","",l);i.value=cur[k]||"";return i};
-const F={name:field("name","নাম"),addr:field("addr","ঠিকানা"),head:field("head","প্রধান শিক্ষকের নাম"),phone:field("phone","মোবাইল")};
+const F={name:field("name","নাম (বাংলা)"),en:field("en","Name (English, আইডি কার্ডের জন্য)"),addr:field("addr","ঠিকানা"),head:field("head","প্রধান শিক্ষকের নাম"),phone:field("phone","মোবাইল")};
 const L=el("input","",el("label","লোগো",H));L.type="file";L.accept="image/*";L.id="instlogo";
 const B=el("button","প্রতিষ্ঠানের তথ্য সেভ করুন",H);B.type="button";B.id="instsave";B.className="main";
 let newLogo=d.inst&&d.inst.logo||"";
@@ -41,7 +41,7 @@ db.enablePersistence().catch(()=>{});
 brand();
 
 /* one online document per record, so two phones do not overwrite each other's entries */
-const COL=["s","p","r","meta"],META=["director","sign","inst","lastNo"];
+const COL=["s","p","r","meta"],META=["director","sign","inst","lastNo","theme"];
 const rid=x=>encodeURIComponent(x.sid+"|"+x.exam+"|"+x.y);
 const idOf={s:x=>String(x.id),p:x=>String(x.id),r:rid};
 const flat=()=>{const m=new Map();["s","p","r"].forEach(c=>(d[c]||[]).forEach(x=>m.set(c+"/"+idOf[c](x),JSON.stringify(x))));META.forEach(k=>{if(d[k]!==undefined)m.set("meta/"+k,JSON.stringify(d[k]))});return m};
