@@ -80,6 +80,17 @@ nav [data-t=arch]{grid-column:span 2}nav [data-t=idc]::before{content:"🆔"}
 .idb>.br{margin-top:auto;width:100%;padding:0 12px 5px;display:flex;justify-content:space-between;align-items:flex-end}.br .sg{width:62px;border-top:1px solid #000;font-size:7.5px}
 .idb>.bf{width:100%;height:12px;flex:none;background:#0b4d36;border-top:3px solid #d8b45a}
 .pedit{margin-top:8px}.void{opacity:.55;text-decoration:line-through}
+@media (prefers-reduced-motion:no-preference){
+main section:not([hidden]){animation:rise .35s ease-out}
+.gate .card{animation:pop .3s ease-out}
+button{transition:transform .12s,filter .12s}button:active{transform:scale(.95);filter:brightness(1.08)}
+nav button:active{animation:hop .3s}
+#msg:not(:empty){animation:rise .3s ease-out}
+details[open]>:not(summary),#pinfo .row{animation:rise .3s ease-out}
+}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+@keyframes hop{50%{transform:translateY(-4px)}}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&family=Noto+Serif+Bengali:wght@700&family=Noto+Sans+Bengali:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script></head><body><main>
@@ -107,6 +118,8 @@ nav [data-t=arch]{grid-column:span 2}nav [data-t=idc]::before{content:"🆔"}
 <button class="main" id="save">ভর্তি করুন</button><div id="idnew"></div></section>
 
 <section id="pay" hidden>
+<label>আইডি নাম্বার<input id="pid" inputmode="numeric" placeholder="আইডি লিখুন, যেমন 100"></label>
+<div id="pinfo"></div>
 <select id="who" aria-label="শিক্ষার্থী"></select>
 <input id="year" type="number" aria-label="সাল">
 <details><summary><i>🗓️</i>মাসিক বেতন</summary><div class="grid" id="months"></div></details>
@@ -137,7 +150,9 @@ nav [data-t=arch]{grid-column:span 2}nav [data-t=idc]::before{content:"🆔"}
 <p><button class="main" id="bsave" type="button">💾 ব্যাকআপ ফাইল ডাউনলোড</button></p>
 <label>ব্যাকআপ ফাইল থেকে ফেরত আনুন<input id="bfile" type="file" accept=".json,application/json"></label>
 <h2>পরিচালকের নাম (QR কোডে থাকবে)</h2><input id="director" aria-label="পরিচালকের নাম"><button id="dirsave" type="button">নাম সেভ করুন</button>
-<h2>নিরাপত্তা</h2><button id="pinchange" type="button">PIN বদলান</button> <button id="locknow" type="button">🔒 এখনই লক করুন</button></section>
+<h2>নিরাপত্তা</h2><button id="pinchange" type="button">PIN বদলান</button> <button id="locknow" type="button">🔒 এখনই লক করুন</button>
+<h2>✍️ প্রধান শিক্ষকের স্বাক্ষর</h2><p>সাদা কাগজে কালো বা নীল কলমে সই করে ছবি তুলুন।</p>
+<label>স্বাক্ষরের ছবি<input id="signfile" type="file" accept="image/*"></label><div id="signpv"></div><button id="signdel" type="button">স্বাক্ষর মুছুন</button></section>
 <footer class="ft"><img class="logo" alt=""><b>আশরাফিয়া জমিরীয়া মাদ্রাসা</b><small>এস আলম ভবন, বন্দরটিলা, চট্টগ্রাম</small><hr><em>✦ প্রধান শিক্ষক ✦</em><strong>মাওলানা মোঃ রফিকুল ইসলাম</strong></footer>
 </main>
 <script>
@@ -2448,12 +2463,16 @@ $("year").value=new Date().getFullYear();
 const GROUPS={months:["বেতন",["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"]],exams:["পরীক্ষার ফি",["টেস্ট","প্রথম সাময়িক","দ্বিতীয় সাময়িক","বার্ষিক"]],adm:["ভর্তি ফি",["ভর্তি"]]};
 function items(sid){const m={};d.p.filter(p=>p.sid===sid&&!p.void).forEach(p=>{const k=p.type+" "+p.note+" "+(p.y||""),x=m[k]=m[k]||{k,fee:0,paid:0};x.paid+=p.amt;if(p.date&&!(x.dates=x.dates||[]).includes(p.date))x.dates.push(p.date);if(p.fee)x.fee=p.fee});return Object.values(m).map(x=>({...x,due:Math.max(0,x.fee-x.paid)}))}
 const due=sid=>items(sid).reduce((a,x)=>a+x.due,0);
-function folders(){for(const id in GROUPS){const [type,names]=GROUPS[id],box=$(id);box.textContent="";names.forEach(n=>{
+function folders(){payInfo();for(const id in GROUPS){const [type,names]=GROUPS[id],box=$(id);box.textContent="";names.forEach(n=>{
 const it=items($("who").value).find(x=>x.k===type+" "+n+" "+$("year").value);
 const b=el("button",(it?(it.due?"বাকি ":"✓ "):"")+n,box);if(it&&it.dates)el("small",it.dates.join(", "),b).style.cssText="display:block;color:inherit;font-size:.75rem";if(pick&&pick.type===type&&pick.note===n)b.className="on";b.onclick=()=>{pick={type,note:n};$("amt").value=$("total").value="";say("");folders()}})}
 const c=current(),T=$("total");
 T.readOnly=!!(c&&c.fee);if(c&&c.fee)T.value=c.fee;
 $("chosen").textContent=!pick?"ফোল্ডার খুলে মাস বা পরীক্ষা বেছে নিন। ✓ মানে টাকা জমা আছে।":"বাছাই: "+pick.type+", "+pick.note+(c&&c.fee?" | ধার্য "+tk(c.fee)+", আগে জমা "+tk(c.paid)+", বাকি "+tk(c.due):" | নতুন হিসাব: মোট ফি লিখুন")}
+function payInfo(){const B=$("pinfo"),s=d.s.find(x=>x.id===$("who").value),typed=$("pid").value.trim();B.textContent="";
+if(!s){if(typed)el("p","এই আইডির কোনো শিক্ষার্থী নেই।",B).className="owe";return}
+const c=el("div","",B);c.className="row";if(s.photo){const im=el("img","",c);im.src=s.photo;im.className="ph2";im.alt=""}
+el("b",s.name+" (আইডি "+s.no+")",c);el("br","",c);el("small","পিতা: "+(s.father||"")+" | শ্রেণি: "+(s.cls||"")+" | রোল: "+(s.roll||""),c);el("br","",c);el("small","মোবাইল: "+(s.mobile||""),c);el("br","",c);el("b","মোট বাকি: "+tk(due(s.id)),c).className=due(s.id)?"owe":""}
 const current=()=>pick&&items($("who").value).find(x=>x.k===pick.type+" "+pick.note+" "+$("year").value);
 const CLASSES=["প্লে","নার্সারি","প্রথম","দ্বিতীয়","তৃতীয়","চতুর্থ","পঞ্চম"];
 $("fc").add(new Option("সব শ্রেণি",""));$("cls").add(new Option("শ্রেণি বাছাই করুন",""));
@@ -2546,8 +2565,22 @@ if(!$("rwho").value)return;
 sheet(B,{...d.s.find(s=>s.id===$("rwho").value),cls:$("rcls").value,roll:$("rroll").value},{exam:$("rexam").value,y:$("ryear").value},rows().filter(([a,m])=>m.value.trim()!=="").map(([a,m])=>[a.value.trim(),Number(en(m.value.trim()))]))
 const g=B.querySelector(".gp")||B.querySelector("p");$("live").textContent=g?g.textContent:""}
 const point=n=>({"A+":5,"A":4,"A-":3.5,"B":3,"C":2,"D":1,"F":0})[grade(n)];
+function signMark(box,h){if(!d.sign)return;box.style.position="relative";const i=el("img","",box);i.src=d.sign;i.alt="";i.className="signimg";i.style.cssText="position:absolute;bottom:100%;left:0;right:0;margin:0 auto 1px;max-width:100%;max-height:"+h+"px;width:auto;height:auto"}
+function showSign(){const B=$("signpv");B.textContent="";if(d.sign){const i=el("img","",B);i.src=d.sign;i.alt="স্বাক্ষর";i.style.cssText="max-width:220px;max-height:90px;background:#fff;padding:6px;border-radius:8px"}$("signdel").hidden=!d.sign}
+async function cleanSign(file){const url=URL.createObjectURL(file),im=new Image();im.src=url;await im.decode();URL.revokeObjectURL(url);
+const k=Math.min(1,900/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k);
+const cv=(a,b)=>{const c=document.createElement("canvas");c.width=a;c.height=b;return c};
+const c=cv(w,h),g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);
+const sm=cv(Math.max(1,w>>5),Math.max(1,h>>5));sm.getContext("2d").drawImage(c,0,0,sm.width,sm.height);
+const bg=cv(w,h);bg.getContext("2d").drawImage(sm,0,0,w,h);
+const a=g.getImageData(0,0,w,h),p=a.data,q=bg.getContext("2d").getImageData(0,0,w,h).data,L=(v,i)=>.3*v[i]+.59*v[i+1]+.11*v[i+2];
+let x0=w,y0=h,x1=0,y1=0,n=0;
+for(let i=0;i<p.length;i+=4){const t=L(p,i)/Math.max(1,L(q,i)),al=Math.max(0,Math.min(1,(.85-t)/.25));p[i+3]=Math.round(al*255);
+if(al>.5){const x=(i/4)%w,y=Math.floor(i/4/w);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);n++}}
+if(n<50||n>w*h*.3)throw 0;g.putImageData(a,0,0);
+const o=cv(x1-x0+1,y1-y0+1);o.getContext("2d").drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o.toDataURL("image/png")}
 function qrImg(size){qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"];const q=qrcode(0,"L");
-q.addData("আশরাফিয়া জমিরীয়া মাদ্রাসা\nএস আলম ভবন, বন্দরটিলা, চট্টগ্রাম"+(d.director?"\nপরিচালক: "+d.director:""));q.make();
+q.addData("আশরাফিয়া জমিরীয়া মাদ্রাসা\nএস আলম ভবন, বন্দরটিলা, চট্টগ্রাম\nপ্রধান শিক্ষক: মাওলানা রফিকুল ইসলাম\nমোবাইল: 01826472085"+(d.director?"\nপরিচালক: "+d.director:""));q.make();
 const i=document.createElement("img");i.src=q.createDataURL(4,8);i.alt="QR";i.style.cssText="width:"+size+"px;height:"+size+"px;display:block;flex:none";return i}
 function build(st,x,list){const sum=list.reduce((a,v)=>a+v[1],0),fail=list.some(v=>v[1]<33),gpa=fail?0:list.reduce((a,v)=>a+point(v[1]),0)/list.length;
 const P=document.createElement("div");P.className="pg";const w=el("img","",P);w.className="wm";w.src=LOGO;w.alt="";
@@ -2558,7 +2591,7 @@ const I=el("div","",P);I.className="pi";[["নাম",st.name],["পিতার
 el("div","GPA: "+gpa.toFixed(2)+", গ্রেড: "+(fail?"F":gpa>=5?"A+":gpa>=4?"A":gpa>=3.5?"A-":gpa>=3?"B":gpa>=2?"C":"D"),I).className="gp";
 const tb=el("table","",P),row=(cells,tag)=>{const tr=el("tr","",tb);cells.forEach(c=>el(tag||"td",c,tr))};
 row(["বিষয়","পূর্ণ","প্রাপ্ত","গ্রেড","পয়েন্ট"],"th");list.forEach(v=>row([v[0],100,v[1],grade(v[1]),point(v[1]).toFixed(2)]));row(["মোট",list.length*100,sum,"",""],"th");
-const sg=el("div","",P);sg.className="sign";["অভিভাবকের স্বাক্ষর","শিক্ষকের স্বাক্ষর","প্রধান শিক্ষকের স্বাক্ষর"].forEach(n=>el("span",n,sg));return P}
+const sg=el("div","",P);sg.className="sign";["অভিভাবকের স্বাক্ষর","শিক্ষকের স্বাক্ষর","প্রধান শিক্ষকের স্বাক্ষর"].forEach(n=>el("span",n,sg));signMark(sg.lastChild,56);return P}
 function sheet(B,st,x,list,nb){
 if(!list.length){el("p","নিচের ঘরে নম্বর লিখলে রেজাল্ট এখানে দেখাবে।",B);return}
 if(list.some(v=>!(v[1]>=0&&v[1]<=100))){el("p","নম্বর ০ থেকে ১০০ এর মধ্যে লিখুন।",B).className="owe";return}
@@ -2611,7 +2644,7 @@ one("মোবাইল",s.mobile);el("div","কার্ডের মেয়�
 function idBack(){const C=document.createElement("div");C.className="idc idb";
 const h=el("div","",C);h.className="bh";const lg=el("img","",h);lg.src=LOGO;lg.alt="";el("b","আশরাফিয়া জমিরীয়া মাদ্রাসা",h);el("span","এস আলম ভবন, বন্দরটিলা, চট্টগ্রাম",h);
 el("div","✦ নির্দেশনা ✦",C).className="bt";const u=el("ul","",C);["এই কার্ড অন্য কাউকে দেওয়া যাবে না।","মাদ্রাসায় আসার সময় কার্ডটি সাথে রাখুন।","হারিয়ে গেলে দ্রুত অফিসে জানান।","কেউ কুড়িয়ে পেলে মাদ্রাসার ঠিকানায় পৌঁছে দিন বা যোগাযোগ করুন।"].forEach(t=>el("li",t,u));
-el("div","📞 ০১৮২৬৪৭২০৮৫",C).className="bp";const f=el("div","",C);f.className="br";f.append(qrImg(52));el("span","প্রধান শিক্ষক",f).className="sg";el("div","",C).className="bf";return C}
+el("div","📞 ০১৮২৬৪৭২০৮৫",C).className="bp";const f=el("div","",C);f.className="br";f.append(qrImg(52));const hs=el("span","প্রধান শিক্ষক",f);hs.className="sg";signMark(hs,30);el("div","",C).className="bf";return C}
 const backPage=()=>{const P=document.createElement("div");P.className="ids";for(let i=0;i<9;i++)P.append(idBack());return P};
 const idPage=a=>{const P=document.createElement("div");P.className="ids";a.forEach(s=>P.append(idCard(s)));return P};
 const idList=()=>{const c=$("icls").value;return d.s.filter(s=>!s.left&&(!c||s.cls===c)).sort((a,b)=>CLASSES.indexOf(a.cls)-CLASSES.indexOf(b.cls)||String(a.roll).localeCompare(String(b.roll),"bn",{numeric:true}))};
@@ -2635,9 +2668,10 @@ if(marks.every(v=>v[1]===null))return say("অন্তত একটি বি�
 if(marks.some(v=>v[1]!==null&&(!v[0]||!(v[1]>=0&&v[1]<=100))))return say("বিষয়ের নাম ও ০ থেকে ১০০ এর মধ্যে নম্বর দিন।");
 const st=d.s.find(s=>s.id===$("rwho").value);const cls=$("rcls").value,roll=$("rroll").value.trim();if(!st.cls)st.cls=cls;if(!st.roll)st.roll=roll;const old=found();d.r=(d.r||[]).filter(x=>x!==old);d.r.push({sid:$("rwho").value,exam:$("rexam").value,y:$("ryear").value,marks,cls,roll});store("রেজাল্ট “ফলাফল ভাণ্ডার”-এ জমা হয়েছে")};
 const nextNo=()=>Math.max(99,d.lastNo||0,...d.s.map(x=>x.no||0))+1;
-function tab(t){if(editing){editing=null;FIELDS.forEach(k=>$(k).value="");photo="";$("pv").hidden=true;$("photo").value="";$("adate").value=today();$("save").textContent="ভর্তি করুন"}FIELDS.forEach(k=>$(k).classList.remove("bad"));document.querySelectorAll("section").forEach(s=>s.hidden=s.id!==t);document.querySelectorAll("nav button").forEach(b=>b.className=b.dataset.t===t?"on":"");armed=null;say("");$("idnew").textContent="";render();idRender();if(t==="add"&&!editing)$("no").value=nextNo()}
+function tab(t){$("pid").value="";if(editing){editing=null;FIELDS.forEach(k=>$(k).value="");photo="";$("pv").hidden=true;$("photo").value="";$("adate").value=today();$("save").textContent="ভর্তি করুন"}FIELDS.forEach(k=>$(k).classList.remove("bad"));document.querySelectorAll("section").forEach(s=>s.hidden=s.id!==t);document.querySelectorAll("nav button").forEach(b=>b.className=b.dataset.t===t?"on":"");armed=null;say("");$("idnew").textContent="";render();idRender();if(t==="add"&&!editing)$("no").value=nextNo()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
-$("q").oninput=render;$("who").onchange=$("year").oninput=()=>{$("amt").value=$("total").value="";folders()};$("fc").onchange=render;
+$("q").oninput=render;$("pid").oninput=()=>{const v=en($("pid").value.trim()),s=d.s.find(x=>!x.left&&String(x.no)===v);if(s)$("who").value=s.id;else if(v)$("who").selectedIndex=-1;pick=null;$("amt").value=$("total").value="";say("");folders()};
+$("who").onchange=$("year").oninput=e=>{if(e.target.id==="who")$("pid").value="";$("amt").value=$("total").value="";folders()};$("fc").onchange=render;
 function pay(s,type,note,amt,fee){d.rcpt=(d.rcpt||0)+1;d.p.push({rcpt:d.rcpt,fee:fee||0,id:"p"+Date.now()+Math.random(),sid:s.id,who:label(s),type,note,amt,y:$("year").value,date:bd($("pdate").value||today())})}
 $("save").onclick=()=>{const s={id:"s"+Date.now()};["name","father","mother","cls","roll","mobile","adate",...ADR].forEach(k=>s[k]=$(k).value.trim());s.address=joinAdr(s,"p");s.paddress=joinAdr(s,"m");
 const empty=["name","no","mobile","adate"].filter(k=>!$(k).value.trim());["name","no","mobile","adate"].forEach(k=>$(k).classList.toggle("bad",empty.includes(k)));
@@ -2649,7 +2683,7 @@ s.no=no||nextNo();s.photo=photo;
 if(editing){const old=d.s.find(x=>x.id===editing);delete s.id;Object.assign(old,s);tab("list");store(old.name+" এর তথ্য সংশোধন হয়েছে");return}
 d.s.push(s);d.lastNo=Math.max(d.lastNo||0,s.no);FIELDS.forEach(k=>$(k).value="");$("adate").value=today();photo="";$("pv").hidden=true;$("photo").value="";$("no").value=nextNo();store(s.name+" ভর্তি হয়েছে। আইডি: "+s.no);showNew(s)};
 $("take").onclick=()=>{const s=d.s.find(x=>x.id===$("who").value),a=Number($("amt").value);
-if(!s)return say("আগে শিক্ষার্থী ভর্তি করুন।");if(!pick)return say("মাস বা পরীক্ষা বেছে নিন।");
+if(!s)return say("আইডি লিখে বা তালিকা থেকে শিক্ষার্থী বাছাই করুন।");if(!pick)return say("মাস বা পরীক্ষা বেছে নিন।");
 const c=current(),old=c&&c.fee,f=old||Number($("total").value);
 if(!(Number.isInteger(f)&&f>0))return say("মোট ফি কত, পূর্ণ সংখ্যায় লিখুন।");
 if(!(Number.isInteger(a)&&a>=0)||(a===0&&(old||c)))return say("এখন কত টাকা দিল, পূর্ণ সংখ্যায় লিখুন।");
@@ -2658,7 +2692,7 @@ pay(s,pick.type,pick.note,a,f);const no=d.rcpt;$("amt").value=$("total").value="
 $("show").onclick=()=>{$("bk").value=JSON.stringify(d);$("bk").select()};
 function restore(text){let n;try{n=JSON.parse(text);if(!Array.isArray(n.s)||!Array.isArray(n.p))throw 0}catch(e){return say("লেখাটি ঠিক নেই। পুরো ব্যাকআপ লেখা বসান।")}
 if(!confirm("এখনকার সব তথ্য মুছে ব্যাকআপের তথ্য বসবে। ব্যাকআপে "+n.s.length.toLocaleString("bn-BD")+" জন শিক্ষার্থী আছে। ফেরত আনবেন?"))return;
-d=n;d.r=d.r||[];keepClass();$("director").value=d.director||"";store("ব্যাকআপ ফেরত এসেছে")}
+d=n;d.r=d.r||[];keepClass();$("director").value=d.director||"";showSign();store("ব্যাকআপ ফেরত এসেছে")}
 $("load").onclick=()=>restore($("bk").value);
 $("bfile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{restore(await f.text())}catch(x){say("ফাইল পড়া যায়নি।")}e.target.value=""};
 const BKEY="madrasah-backup-at";
@@ -2670,7 +2704,9 @@ V.onFinal(({text})=>{target.value=(target.value+" "+text).trim();target.dispatch
 tab("list");
 $("adate").value=$("pdate").value=today();
 $("same").onclick=()=>PARTS.forEach(k=>$("m_"+k).value=$("p_"+k).value);
-$("director").value=d.director||"";
+$("director").value=d.director||"";showSign();
+$("signfile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{d.sign=await cleanSign(f);store("স্বাক্ষর সেভ হয়েছে");showSign();idRender()}catch(x){say("স্বাক্ষর বোঝা যায়নি। সাদা কাগজে, ভালো আলোতে কাছ থেকে ছবি তুলুন।")}e.target.value=""};
+$("signdel").onclick=()=>{if(!confirm("স্বাক্ষর মুছে ফেলবেন?"))return;delete d.sign;store("স্বাক্ষর মুছে ফেলা হয়েছে");showSign();idRender()};
 $("dirsave").onclick=()=>{d.director=$("director").value.trim();store("পরিচালকের নাম সেভ হয়েছে")};
 const LKEY="madrasah-lock";
 let lock=null;try{lock=JSON.parse(localStorage.getItem(LKEY))}catch(e){}
@@ -2697,7 +2733,7 @@ close();gate("📝 রিকভারি কোড: "+rec,["কোডটি খ�
 function openGate(){gate("🔒 অ্যাপ খোলার PIN",["PIN"],async([p],close)=>{const h=await hash(p);if(h===lock.edit)canEdit=true;else if(h!==lock.open)return"ভুল PIN";close()},(C,close)=>{
 el("button","PIN ভুলে গেছি",C).onclick=()=>gate("রিকভারি কোড",["৮ সংখ্যার কোড"],async([c],shut)=>{if(await hash(c)!==lock.rec)return"কোড ভুল";shut();close();setup(()=>{})},(B,shut)=>{el("button","ফিরে যান",B).onclick=shut})})}
 function askEdit(then){gate("🔑 জমাদান ও পরিবর্তনের PIN",["PIN"],async([p],close)=>{if(await hash(p)!==lock.edit)return"ভুল PIN";canEdit=true;close();then()},(C,close)=>{el("button","বাতিল",C).onclick=close})}
-const GUARD='nav [data-t=pay],nav [data-t=add],#save,#take,#rsave,.del,.edit,#load,#show,#bsave,#bfile,#dirsave,#pinchange';
+const GUARD='nav [data-t=pay],nav [data-t=add],#save,#take,#rsave,.del,.edit,#load,#show,#bsave,#bfile,#dirsave,#pinchange,#signfile,#signdel';
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest(GUARD);if(!t||canEdit)return;e.preventDefault();e.stopImmediatePropagation();askEdit(()=>t.click())},true);
 function lockNow(){canEdit=false;document.querySelectorAll(".gate").forEach(g=>g.remove());$("bk").value="";tab("list");openGate()}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(lock&&hiddenAt&&Date.now()-hiddenAt>180000)lockNow()});
