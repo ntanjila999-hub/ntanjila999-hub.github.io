@@ -2624,7 +2624,7 @@ const h=el("div","",P);h.className="ph";const lg=el("img","",h);lg.src=LOGO;lg.a
 el("p",c+" শ্রেণি | "+e+" পরীক্ষা "+y+" | সম্মিলিত ফলাফল",P).className="pt";
 const tb=el("table","",P),row=(cells,tag)=>{const tr=el("tr","",tb);cells.forEach(v=>el(tag||"td",v,tr))};
 row(["নাম",...D.subs,"মোট","GPA","গ্রেড","স্থান"],"th");
-D.rs.forEach(r=>row([r.st.name,...D.subs.map(n=>{const v=r.list.find(v=>v[0]===n);return v?v[1]:"—"}),r.sum,r.gpa.toFixed(2),r.fail?"F":gg(r.gpa),r.pos]));return P}
+D.rs.forEach(r=>row([r.st.name,...D.subs.map(n=>{const v=r.list.find(v=>v[0]===n);return v?v[1]:"—"}),r.sum,r.gpa.toFixed(2),r.fail?"F":gg(r.gpa),r.pos]));const sg=el("div","",P);sg.className="sign";sg.style.marginTop="auto";sg.style.paddingTop="70px";["শ্রেণি শিক্ষকের স্বাক্ষর","প্রধান শিক্ষকের স্বাক্ষর"].forEach(n=>el("span",n,sg));signMark(sg.lastChild,56);return P}
 $("ccls").add(new Option("বাছাই করুন",""));CLASSES.forEach(c=>$("ccls").add(new Option(c,c)));$("cyear").value=new Date().getFullYear();
 $("cshow").onclick=()=>{const c=$("ccls").value,e=$("cexam").value,y=$("cyear").value,R=$("cres");R.textContent="";
 if(!c)return el("p","শ্রেণি বাছাই করুন।",R);const D=clsData(c,e,y);if(!D.rs.length)return el("p","এই শ্রেণির এই পরীক্ষার কোনো রেজাল্ট জমা নেই।",R);

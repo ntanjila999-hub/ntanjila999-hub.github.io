@@ -1,5 +1,5 @@
 // Offline cache. Change VERSION after uploading new files.
-const VERSION = 'madrasah-app-v4';
+const VERSION = 'madrasah-app-v5';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&family=Noto+Serif+Bengali:wght@700&family=Noto+Sans+Bengali:wght@400;700&display=swap';
 const LOCAL = ['./', 'index.html', 'bridge.js', 'manifest.json', 'cloud.js', 'custom.js', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 const REMOTE = [
